@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>阅读</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font: 16px/2 "Microsoft YaHei", serif;
+      transition: .3s;
+    }
+
+    body.dark {
+      background: #0a0e1a;
+      color: #d6dded;
+    }
+
+    body.light {
+      background: #f7f5f0;
+      color: #333;
+    }
+
+    .wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 0 16px 60px;
+    }
+
+    .toolbar {
+      position: sticky;
+      top: 0;
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      padding: 14px 0;
+      backdrop-filter: blur(8px);
+    }
+
+    body.dark .toolbar {
+      background: rgba(10, 14, 26, .85);
+      border-bottom: 1px solid #1c2438;
+    }
+
+    body.light .toolbar {
+      background: rgba(247, 245, 240, .9);
+      border-bottom: 1px solid #ddd;
+    }
+
+    .toolbar a,
+    .toolbar button {
+      color: #00b8e0;
+      text-decoration: none;
+      background: none;
+      border: 1px solid #00b8e0;
+      border-radius: 6px;
+      padding: 3px 10px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    h1 {
+      font-size: 22px;
+      margin: 30px 0 6px;
+    }
+
+    .meta {
+      font-size: 12px;
+      opacity: .55;
+      margin-bottom: 30px;
+    }
+
+    /* 标题下方角落小字 */
+    p {
+      text-indent: 2em;
+      margin-bottom: 1.2em;
+    }
+
+    .navbtns {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 40px;
+      gap: 10px;
+    }
+
+    .navbtns a {
+      flex: 1;
+      text-align: center;
+      padding: 12px;
+      border-radius: 8px;
+      text-decoration: none;
+      border: 1px solid #00b8e0;
+      color: #00b8e0;
+    }
+
+    body.light .navbtns a {
+      color: #0077aa;
+      border-color: #0077aa;
+    }
+  </style>
+</head>
+
+<body class="dark">
+  <div class="wrap">
+    <div class="toolbar">
+      <a href="javascript:history.back()">← 返回</a>
+      <a href="works.html">书架</a>
+      <div style="margin-left:auto;display:flex;gap:8px">
+        <button onclick="changeFont(-1)">A-</button>
+        <button onclick="changeFont(1)">A+</button>
+        <button onclick="toggleTheme()">🌙/☀️</button>
+      </div>
+    </div>
+    <h1 id="rTitle"></h1>
+    <div class="meta" id="rMeta"></div>
+    <div id="rBody"></div>
+    <div class="navbtns" id="rNav"></div>
+  </div>
+
+  <script src="novels-data.js"></script>
+  <script>
+    const q = new URLSearchParams(location.search);
+    let font = 16, dark = true;
+    function changeFont(d) { font = Math.min(24, Math.max(13, font + d)); document.body.style.fontSize = font + "px"; }
+    function toggleTheme() { dark = !dark; document.body.className = dark ? "dark" : "light"; }
+    const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+    function render(title, meta, content, prev, next) {
+      document.getElementById("rTitle").textContent = title;
+      document.getElementById("rMeta").textContent = meta;   // ✏️ 小字：日期·卷名，在CSS .meta处可隐藏
+      document.getElementById("rBody").innerHTML =
+        content.split(/\n\s*\n/).map(p => "<p>" + esc(p.trim()) + "</p>").join("");
+      document.getElementById("rNav").innerHTML =
+        (prev ? '<a href="' + prev + '">← 上一章</a>' : "<a style='visibility:hidden'>占位</a>") +
+        (next ? '<a href="' + next + '">下一章 →</a>' : "<a style='visibility:hidden'>占位</a>");
+      document.title = title;
+      window.scrollTo(0, 0);
+    }
+
+    if (q.get("short")) { // ---------- 短篇 ----------
+      const s = NOVELS_DATA.shorts.find(x => x.id === q.get("short"));
+      render(s.title, s.date, s.content, null, null);
+    } else {              // ---------- 长篇章节 ----------
+      const s = NOVELS_DATA.serials.find(x => x.id === q.get("id")) || NOVELS_DATA.serials[0];
+      const chs = s.chapters.filter(c => c.published);
+      const idx = chs.findIndex(c => c.id === q.get("ch"));
+      const c = chs[Math.max(0, idx)];
+      const link = cc => "reader.html?id=" + s.id + "&ch=" + cc.id;
+      render(c.title,
+        c.date + " · " + (s.volumes[c.volume] || ""),   // ✏️ 不想显示就删掉这一段引号内内容
+        c.content,
+        idx > 0 ? link(chs[idx - 1]) : null,
+        idx < chs.length - 1 ? link(chs[idx + 1]) : null);
+      localStorage.setItem("lastRead-" + s.id,
+        JSON.stringify({ chId: c.id, chTitle: c.title }));   // 记录阅读进度，供书架"继续阅读"
+
+    }
+  </script>
+</body>
+
+</html>
