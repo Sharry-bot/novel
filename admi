@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="robots" content="noindex,nofollow">
+  <title>后台 · 仅自己使用</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #0a0e1a;
+      color: #dfe6f3;
+      font: 14px/1.7 "Microsoft YaHei", sans-serif;
+      padding: 20px;
+    }
+
+    h1 {
+      font-size: 20px;
+      color: #00d4ff;
+      margin-bottom: 16px;
+    }
+
+    .bar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    select,
+    input,
+    textarea,
+    button {
+      background: #141a2e;
+      color: #dfe6f3;
+      border: 1px solid #2a3550;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font: inherit;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 300px;
+      line-height: 1.9;
+    }
+
+    button {
+      cursor: pointer;
+      border: 1px solid #00d4ff;
+      color: #00d4ff;
+      background: transparent;
+    }
+
+    button:hover {
+      background: rgba(0, 212, 255, .12);
+    }
+
+    button.warn {
+      border-color: #ff2d95;
+      color: #ff2d95;
+    }
+
+    button.primary {
+      background: linear-gradient(90deg, #00d4ff, #8b5cf6);
+      color: #0a0e1a;
+      font-weight: bold;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      align-items: center;
+    }
+
+    .chlist {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 16px;
+      max-height: 260px;
+      overflow: auto;
+    }
+
+    .chitem {
+      padding: 6px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .chitem:hover {
+      background: #1a2238;
+    }
+
+    .chitem.active {
+      border-color: #00d4ff;
+      background: #141a2e;
+    }
+
+    .draft {
+      color: #ff2d95;
+      font-size: 12px;
+    }
+
+    .hint {
+      color: #8fa3c0;
+      font-size: 12px;
+      margin-top: 10px;
+    }
+
+    .saved {
+      color: #5ef2a8;
+      font-size: 12px;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>📚 作品后台（此页请勿对外分享）</h1>
+
+  <div class="bar">
+    <select id="workSel" onchange="selectWork()"></select>
+    <button onclick="newSerial()">＋新建长篇</button>
+    <button onclick="newShort()">＋新建短篇</button>
+    <button class="warn" onclick="delWork()">删除当前作品</button>
+    <button class="primary" onclick="exportData()">⬇ 导出数据文件</button>
+  </div>
+
+  <div id="serialArea" style="display:none">
+    <div class="row">
+      <b>章节列表</b>
+      <button onclick="addChapter()">＋新章节</button>
+      <button onclick="addVolume()">＋新增分卷</button>
+    </div>
+    <div class="chlist" id="chList"></div>
+    <div class="row">
+      <input id="chTitle" placeholder="章节标题" style="flex:1">
+      <select id="chVol"></select>
+      <input id="chDate" type="date">
+      <label><input type="checkbox" id="chPub"> 读者可见</label>
+    </div>
+    <textarea id="chContent" placeholder="在此粘贴正文，空行自动分段……"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="primary" onclick="saveChapter()">💾 保存本章</button>
+      <button onclick="moveChapter(-1)">↑ 上移</button>
+      <button onclick="moveChapter(1)">↓ 下移</button>
+      <button class="warn" onclick="delChapter()">删除本章</button>
+      <span class="saved" id="saveTip"></span>
+    </div>
+    <div class="hint">字数：<span id="wc">0</span>　|　草稿章节读者不可见　|　编辑内容会自动暂存，防误关丢失</div>
+  </div>
+
+  <div id="shortArea" style="display:none">
+    <div class="row">
+      <input id="stTitle" placeholder="短篇标题" style="flex:1">
+      <input id="stDate" type="date">
+      <label><input type="checkbox" id="stPub"> 读者可见</label>
+    </div>
+    <input id="stIntro" placeholder="一句话简介" style="width:100%;margin-bottom:12px">
+    <textarea id="stContent" placeholder="在此粘贴短篇正文……"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="primary" onclick="saveShort()">💾 保存短篇</button>
+      <span class="saved" id="stTip"></span>
+    </div>
+  </div>
+
+  <div class="hint" style="margin-top:24px">
+    发布流程：编辑 → 保存 → 点「导出数据文件」→ 用下载的 novels-data.js 覆盖网站文件夹里的同名文件。
+  </div>
+
+  <script src="novels-data.js"></script>
+  <script>
+    /* ================= 核心逻辑 ================= */
+    let data = JSON.parse(JSON.stringify(NOVELS_DATA)); // 深拷贝，不动原文件
+    let curType = null, curId = null, curChIdx = -1, curShortIdx = -1;
+    const $ = id => document.getElementById(id);
+
+    function init() {
+      const sel = $("workSel");
+      sel.innerHTML = "";
+      data.serials.forEach(s => sel.add(new Option("📖 " + s.title, "s|" + s.id)));
+      data.shorts.forEach(s => sel.add(new Option("📄 " + s.title, "h|" + s.id)));
+      selectWork();
+    }
+
+    function findWork() {
+      const [t, id] = ($("workSel").value || "").split("|");
+      curType = t;
+      return t === "s" ? data.serials.find(x => x.id === id) : data.shorts.find(x => x.id === id);
+    }
+
+    function selectWork() {
+      curChIdx = -1; curShortIdx = -1;
+      const w = findWork();
+      $("serialArea").style.display = curType === "s" ? "block" : "none";
+      $("shortArea").style.display = curType === "h" ? "block" : "none";
+      if (!w) return;
+      if (curType === "s") { renderChList(); fillVolSel(); loadChapter(-1); }
+      else {
+        $("stTitle").value = w.title; $("stDate").value = w.date;
+        $("stPub").checked = w.published; $("stIntro").value = w.intro;
+        $("stContent").value = w.content;
+      }
+    }
+
+    /* ---------- 长篇 / 章节 ---------- */
+    function renderChList() {
+      const w = findWork();
+      $("chList").innerHTML = "";
+      w.chapters.forEach((c, i) => {
+        const d = document.createElement("div");
+        d.className = "chitem" + (i === curChIdx ? " active" : "");
+        d.innerHTML = "<span>" + (c.published ? "" : '<span class="draft">[草稿]</span> ') +
+          c.title + "</span><span class='hint'>" + (w.volumes[c.volume] || "") + "</span>";
+        d.onclick = () => loadChapter(i);
+        $("chList").appendChild(d);
+      });
+    }
+
+    function fillVolSel() {
+      const w = findWork();
+      $("chVol").innerHTML = w.volumes.map((v, i) => "<option value=" + i + ">" + v + "</option>").join("");
+    }
+
+    function loadChapter(i) {
+      curChIdx = i;
+      renderChList();
+      const w = findWork();
+      if (i < 0) { // 新建空白
+        $("chTitle").value = ""; $("chDate").value = new Date().toISOString().slice(0, 10);
+        $("chPub").checked = true;
+        $("chContent").value = "";
+        $("chVol").selectedIndex = 0;
+      } else {
+        const c = w.chapters[i];
+        $("chTitle").value = c.title; $("chDate").value = c.date;
+        $("chPub").checked = c.published; $("chVol").value = c.volume;
+        $("chContent").value = c.content;
+      }
+      countWords();
+    }
+
+    function addChapter() { loadChapter(-1); $("chTitle").focus(); }
+
+    function saveChapter() {
+      const w = findWork(), t = $("chTitle").value.trim();
+      if (!t) { alert("请填写章节标题"); return; }
+      const c = {
+        id: "c" + Date.now(), title: t, volume: +$("chVol").value,
+        date: $("chDate").value, published: $("chPub").checked,
+        content: $("chContent").value
+      };
+      if (curChIdx >= 0) { c.id = w.chapters[curChIdx].id; w.chapters[curChIdx] = c; }
+      else w.chapters.push(c);
+      curChIdx = w.chapters.findIndex(x => x.id === c.id);
+      localStorage.setItem("admin-draft-" + w.id, ""); // 清暂存
+      renderChList(); $("saveTip").textContent = "✓ 已保存";
+    }
+
+    function moveChapter(d) {
+      if (curChIdx < 0) return;
+      const w = findWork(), j = curChIdx + d;
+      if (j < 0 || j >= w.chapters.length) return;
+      [w.chapters[curChIdx], w.chapters[j]] = [w.chapters[j], w.chapters[curChIdx]];
+      curChIdx = j; renderChList();
+    }
+
+    function delChapter() {
+      if (curChIdx < 0 || !confirm("确定删除本章？")) return;
+      findWork().chapters.splice(curChIdx, 1);
+      loadChapter(-1);
+    }
+
+    function addVolume() {
+      const w = findWork();
+      const name = prompt("新分卷名称：", "第 " + (w.volumes.length + 1) + " 卷");
+      if (!name) return;
+      w.volumes.push(name); fillVolSel();
+      $("chVol").selectedIndex = w.volumes.length - 1;
+    }
+
+    $("chContent").addEventListener("input", () => {
+      countWords();
+      const w = findWork();
+      localStorage.setItem("admin-draft-" + w.id, $("chContent").value);
+      $("saveTip").textContent = "（已自动暂存，请记得点保存本章）";
+    });
+
+    function countWords() { $("wc").textContent = $("chContent").value.replace(/\s/g, "").length; }
+
+    /* ---------- 新建 / 删除作品 ---------- */
+    function uid() { return "w" + Date.now(); }
+
+    function newSerial() {
+      const t = prompt("新书名："); if (!t) return;
+      data.serials.push({
+        id: uid(), title: t, intro: "", status: "连载中", cover: "",
+        volumes: ["第一卷"], chapters: []
+      });
+      init(); $("workSel").value = "s|" + data.serials[data.serials.length - 1].id;
+      selectWork();
+    }
+
+    function newShort() {
+      const t = prompt("短篇标题："); if (!t) return;
+      data.shorts.push({
+        id: uid(), title: t, date: new Date().toISOString().slice(0, 10),
+        published: false, intro: "", content: ""
+      });
+      init(); $("workSel").value = "h|" + data.shorts[data.shorts.length - 1].id;
+      selectWork();
+    }
+
+    function delWork() {
+      if (!confirm("确定删除当前作品及全部章节？建议先导出备份！")) return;
+      const [t, id] = $("workSel").value.split("|");
+      const arr = t === "s" ? data.serials : data.shorts;
+      arr.splice(arr.findIndex(x => x.id === id), 1);
+      init();
+    }
+
+    /* ---------- 短篇保存 ---------- */
+    function saveShort() {
+      const w = findWork();
+      w.title = $("stTitle").value; w.date = $("stDate").value;
+      w.published = $("stPub").checked; w.intro = $("stIntro").value;
+      w.content = $("stContent").value;
+      $("stTip").textContent = "✓ 已保存"; init();
+      $("workSel").value = "h|" + w.id; selectWork();
+    }
+
+    /* ---------- 导出 ---------- */
+    function exportData() {
+      const draftSerial = data.serials.filter(s => s.chapters.filter(c => c.published).length === 0);
+      const totalDraft = data.serials.reduce((n, s) => n + s.chapters.filter(c => !c.published).length, 0)
+        + data.shorts.filter(s => !s.published).length;
+      if (draftSerial.length || totalDraft) {
+        if (!confirm("检测到以下内容处于【草稿】状态，读者将看不到：\n" +
+          draftSerial.map(s => "📖 " + s.title).join("\n") +
+          "\n另有 " + totalDraft + " 个章节/短篇未开放。\n\n继续导出请点确定。")) return;
+      }
+      const txt = "/* 此文件由后台编辑器导出，也可手动编辑 */\nconst NOVELS_DATA = " +
+        JSON.stringify(data, null, 2) + ";";
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([txt], { type: "text/javascript" }));
+      a.download = "novels-data.js";
+      a.click();
+      alert("已下载 novels-data.js，请用它覆盖网站文件夹中的同名文件，即完成发布！");
+    }
+
+    init();
+  </script>
+</body>
+
+</html>
