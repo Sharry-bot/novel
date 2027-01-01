@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>关于作者</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      color: #dfe6f3;
+      font: 15px/2 "Microsoft YaHei", sans-serif;
+      background: #0a0e1a;
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(90px);
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    body::before {
+      width: 420px;
+      height: 420px;
+      top: -120px;
+      left: -100px;
+      background: radial-gradient(circle, #00d4ff55, transparent 70%);
+    }
+
+    body::after {
+      width: 460px;
+      height: 460px;
+      bottom: -140px;
+      right: -120px;
+      background: radial-gradient(circle, #ff2d9544, transparent 70%);
+    }
+
+    .wrap {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 0 20px 60px;
+      position: relative;
+      z-index: 1;
+    }
+
+    nav {
+      display: flex;
+      gap: 20px;
+      padding: 18px 0;
+    }
+
+    nav a {
+      color: #8fa3c0;
+      text-decoration: none;
+      font-size: 14px;
+    }
+
+    nav a:hover {
+      color: #00d4ff;
+    }
+
+    .box {
+      background: rgba(20, 26, 46, .7);
+      border: 1px solid #2a3550;
+      border-radius: 14px;
+      padding: 28px;
+      margin-bottom: 20px;
+      backdrop-filter: blur(8px);
+    }
+
+    .head {
+      text-align: center;
+      padding: 40px 0 10px;
+    }
+
+    .avatar {
+      width: 88px;
+      height: 88px;
+      border-radius: 50%;
+      margin: 0 auto 16px;
+      background: linear-gradient(135deg, #00d4ff, #8b5cf6, #ff2d95);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 38px;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 24px;
+      background: linear-gradient(90deg, #00d4ff, #ff2d95);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .sub {
+      text-align: center;
+      color: #8fa3c0;
+      font-size: 13px;
+      margin-bottom: 24px;
+    }
+
+    h2 {
+      font-size: 16px;
+      color: #00d4ff;
+      margin-bottom: 10px;
+    }
+
+    p {
+      color: #c7d1e4;
+    }
+
+    .skills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .skills span {
+      font-size: 13px;
+      padding: 4px 14px;
+      border-radius: 16px;
+      border: 1px solid #00d4ff;
+      color: #00d4ff;
+    }
+
+    .contact a {
+      color: #00d4ff;
+      text-decoration: none;
+      border-bottom: 1px dashed #00d4ff55;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <nav><a href="works.html">← 返回书架</a></nav>
+
+    <div class="head">
+      <div class="avatar">✒️</div> <!-- ✏️ 想放头像：改成 <img src="images/avatar.jpg" class="avatar"> -->
+      <h1>佟晗</h1>
+      <p class="sub">愿你是一条河，永恒地流向我。</p>
+    </div>
+
+    <div class="box">
+      <h2>👋 关于我</h2>
+      <p>✏️ 随便写写</p>
+    </div>
+
+    <div class="box">
+      <h2>✍️ 创作</h2>
+      <div class="skills">
+        <span>长篇连载</span><span>短篇故事</span><span>✏️ 自定义标签</span><span>✏️ 自定义标签</span>
+      </div>
+      <p style="margin-top:12px">✏️ 没什么计划</p>
+    </div>
+
+
+  </div>
+</body>
+
+</html>
